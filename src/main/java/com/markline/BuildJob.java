@@ -174,7 +174,7 @@ final class BuildJob {
 			walkTo(player, spot);
 		} else if (canFly(player)) {
 			if (!player.getAbilities().mayfly && elytraNearlyBroken(player)) {
-				Chat.send("หยุดแล้ว: Elytra ใกล้พัง ซ่อมก่อนแล้วสั่ง /mark y " + y + " ใหม่ จะทำต่อจากเดิม", Chat.RED);
+				Chat.send("หยุดแล้ว: Elytra ใกล้พัง ซ่อมก่อนแล้วสั่ง /place y " + y + " ใหม่ จะทำต่อจากเดิม", Chat.RED);
 				return true;
 			}
 
@@ -193,7 +193,7 @@ final class BuildJob {
 				skipUnreachable(player);
 
 				if (placed == 0 && missed.size() >= plan.lineLength && (y > player.position().y + 5 || y < player.position().y - 4)) {
-					Chat.send("หยุดแล้ว: เส้นที่ y=" + y + " สูงหรือต่ำเกินเอื้อมจากพื้นที่ยืน ให้เลือก /mark fly แทน", Chat.RED);
+					Chat.send("หยุดแล้ว: เส้นที่ y=" + y + " สูงหรือต่ำเกินเอื้อมจากพื้นที่ยืน ให้เลือก /place fly แทน", Chat.RED);
 					return true;
 				}
 			}
@@ -250,12 +250,12 @@ final class BuildJob {
 
 	private void finish() {
 		if (placed == 0 && missed.isEmpty()) {
-			Chat.send("ไม่ได้วางเลย เพราะที่ y=" + y + " มีบล็อกอยู่แล้วทุกช่อง ลอง /mark y " + (y + 1), Chat.RED);
+			Chat.send("ไม่ได้วางเลย เพราะที่ y=" + y + " มีบล็อกอยู่แล้วทุกช่อง ลอง /place y " + (y + 1), Chat.RED);
 			return;
 		}
 
 		Chat.send("เสร็จแล้ว! วางบล็อก " + placed + " ก้อน"
-				+ (!missed.isEmpty() ? ", ข้ามเพราะวางไม่ได้ " + missed.size() + " ช่อง" + (mode == Mode.WALK ? " (เดินไม่ถึงให้ลอง /mark fly)" : "") : ""), Chat.GREEN);
+				+ (!missed.isEmpty() ? ", ข้ามเพราะวางไม่ได้ " + missed.size() + " ช่อง" + (mode == Mode.WALK ? " (เดินไม่ถึงให้ลอง /place fly)" : "") : ""), Chat.GREEN);
 	}
 
 	/** Without flight the player walks, and any cell of any line that comes into reach is placed, nearest first. */
@@ -502,7 +502,7 @@ final class BuildJob {
 
 		if (!outOfItems) {
 			outOfItems = true;
-			Chat.send("ไม่มี " + Chat.nameOf(item) + " ในแถบ 1-9 ใส่เพิ่มแล้วจะทำต่อเอง หรือพิมพ์ /mark stop", Chat.RED);
+			Chat.send("ไม่มี " + Chat.nameOf(item) + " ในแถบ 1-9 ใส่เพิ่มแล้วจะทำต่อเอง หรือพิมพ์ /place stop", Chat.RED);
 		}
 
 		return false;
@@ -732,7 +732,7 @@ final class BuildJob {
 			if (!isSafe(below, 0)) break;
 		}
 
-		Chat.send("หยุดแล้ว: ข้างล่างไม่มีพื้นให้ลง ไปยืนบนพื้นก่อนแล้วสั่ง /mark y " + y + " ใหม่", Chat.RED);
+		Chat.send("หยุดแล้ว: ข้างล่างไม่มีพื้นให้ลง ไปยืนบนพื้นก่อนแล้วสั่ง /place y " + y + " ใหม่", Chat.RED);
 		return false;
 	}
 

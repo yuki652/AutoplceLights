@@ -43,24 +43,26 @@ public final class MarkLineMod implements ClientModInitializer {
 	}
 
 	private static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
+		LiteralArgumentBuilder<FabricClientCommandSource> place = literal("place");
 		LiteralArgumentBuilder<FabricClientCommandSource> mark = literal("mark");
 		mark.then(literal("1").executes(c -> setPoint(c.getSource().getPlayer(), c.getSource().getLevel(), 0)));
 		mark.then(literal("2").executes(c -> setPoint(c.getSource().getPlayer(), c.getSource().getLevel(), 1)));
+		place.then(mark);
 
 		for (MarkPlan.Dir dir : MarkPlan.Dir.values()) {
-			mark.then(literal(dir.name().toLowerCase(Locale.ROOT)).executes(c -> setDirection(dir)));
+			place.then(literal(dir.name().toLowerCase(Locale.ROOT)).executes(c -> setDirection(dir)));
 		}
 
-		mark.then(literal("y").then(argument("y", IntegerArgumentType.integer())
+		place.then(literal("y").then(argument("y", IntegerArgumentType.integer())
 				.executes(c -> start(c.getSource().getPlayer(), c.getSource().getLevel(), IntegerArgumentType.getInteger(c, "y")))));
-		mark.then(literal("speed").then(argument("blocks", IntegerArgumentType.integer(1, 20))
+		place.then(literal("speed").then(argument("blocks", IntegerArgumentType.integer(1, 20))
 				.executes(c -> setSpeed(IntegerArgumentType.getInteger(c, "blocks")))));
-		mark.then(literal("walk").executes(c -> setMode(BuildJob.Mode.WALK)));
-		mark.then(literal("auto").executes(c -> setMode(BuildJob.Mode.AUTO)));
-		mark.then(literal("fly").executes(c -> setMode(BuildJob.Mode.FLY)).then(argument("speed", DoubleArgumentType.doubleArg(0.1, 2))
+		place.then(literal("walk").executes(c -> setMode(BuildJob.Mode.WALK)));
+		place.then(literal("auto").executes(c -> setMode(BuildJob.Mode.AUTO)));
+		place.then(literal("fly").executes(c -> setMode(BuildJob.Mode.FLY)).then(argument("speed", DoubleArgumentType.doubleArg(0.1, 2))
 				.executes(c -> setFlySpeed(DoubleArgumentType.getDouble(c, "speed")))));
-		mark.then(literal("stop").executes(c -> stop()));
-		dispatcher.register(mark);
+		place.then(literal("stop").executes(c -> stop()));
+		dispatcher.register(place);
 	}
 
 	private static int fail(String message) {
@@ -76,15 +78,15 @@ public final class MarkLineMod implements ClientModInitializer {
 		Chat.send("จุด " + (which + 1) + " = " + pos.getX() + " " + pos.getY() + " " + pos.getZ(), Chat.GREEN);
 
 		if (!ready()) {
-			Chat.send("ไปอีกมุมแล้วพิมพ์ /mark " + (which == 0 ? 2 : 1), Chat.YELLOW);
+			Chat.send("ไปอีกมุมแล้วพิมพ์ /place mark " + (which == 0 ? 2 : 1), Chat.YELLOW);
 			return 1;
 		}
 
 		Chat.show(Chat.text("[Mark] เลือกทิศ:", Chat.YELLOW)
-				.append(Chat.button("North", "/mark north"))
-				.append(Chat.button("South", "/mark south"))
-				.append(Chat.button("East", "/mark east"))
-				.append(Chat.button("West", "/mark west")));
+				.append(Chat.button("North", "/place north"))
+				.append(Chat.button("South", "/place south"))
+				.append(Chat.button("East", "/place east"))
+				.append(Chat.button("West", "/place west")));
 		return 1;
 	}
 
@@ -94,10 +96,10 @@ public final class MarkLineMod implements ClientModInitializer {
 
 	private static int setDirection(MarkPlan.Dir dir) {
 		if (!ready()) {
-			return fail("เลือก /mark 1 และ /mark 2 ในมิติเดียวกันก่อน");
+			return fail("เลือก /place mark 1 และ /place mark 2 ในมิติเดียวกันก่อน");
 		}
 
-		if (job != null) return fail("กำลังวางอยู่ พิมพ์ /mark stop ก่อน");
+		if (job != null) return fail("กำลังวางอยู่ พิมพ์ /place stop ก่อน");
 
 		direction = dir;
 		mode = null;
@@ -108,9 +110,9 @@ public final class MarkLineMod implements ClientModInitializer {
 
 	private static void askMode() {
 		Chat.show(Chat.text("[Mark] จะวางแบบไหน:", Chat.YELLOW)
-				.append(Chat.button("บินวาง", "/mark fly"))
-				.append(Chat.button("เดินวาง", "/mark walk"))
-				.append(Chat.button("อัตโนมัติ", "/mark auto")));
+				.append(Chat.button("บินวาง", "/place fly"))
+				.append(Chat.button("เดินวาง", "/place walk"))
+				.append(Chat.button("อัตโนมัติ", "/place auto")));
 	}
 
 	private static int setMode(BuildJob.Mode chosen) {
@@ -127,30 +129,30 @@ public final class MarkLineMod implements ClientModInitializer {
 		}
 
 		if (!ready() || direction == null) {
-			return fail("เลือก /mark 1, /mark 2 และทิศก่อน");
+			return fail("เลือก /place mark 1, /place mark 2 และทิศก่อน");
 		}
 
 		mode = chosen;
 		int feet = POINTS[0].getY();
 		Chat.send("เลือก " + name + " แล้ว ถือบล็อกที่จะวางไว้มือหลัก", Chat.GREEN);
 		Chat.show(Chat.text("[Mark] วางที่ y เท่าไหร่:", Chat.YELLOW)
-				.append(Chat.button("y=" + feet + " วางบนพื้น", "/mark y " + feet))
-				.append(Chat.button("y=" + (feet - 1) + " ระดับเดียวกับพื้น", "/mark y " + (feet - 1)))
-				.append(Chat.input("พิมพ์เอง", "/mark y ")));
+				.append(Chat.button("y=" + feet + " วางบนพื้น", "/place y " + feet))
+				.append(Chat.button("y=" + (feet - 1) + " ระดับเดียวกับพื้น", "/place y " + (feet - 1)))
+				.append(Chat.input("พิมพ์เอง", "/place y ")));
 		return 1;
 	}
 
 	private static int start(LocalPlayer player, ClientLevel level, int y) {
-		if (job != null) return fail("กำลังวางอยู่ พิมพ์ /mark stop ก่อน");
-		if (!ready()) return fail("เลือก /mark 1 และ /mark 2 ในมิติเดียวกันก่อน");
-		if (direction == null) return fail("เลือกทิศก่อน เช่น /mark north");
+		if (job != null) return fail("กำลังวางอยู่ พิมพ์ /place stop ก่อน");
+		if (!ready()) return fail("เลือก /place mark 1 และ /place mark 2 ในมิติเดียวกันก่อน");
+		if (direction == null) return fail("เลือกทิศก่อน เช่น /place north");
 		if (mode == null) {
 			askMode();
 			return fail("เลือกก่อนว่าจะบินหรือเดิน");
 		}
 
 		if (mode == BuildJob.Mode.FLY && !BuildJob.hasWings(player)) {
-			return fail("บินไม่ได้ ใส่ Elytra ก่อน หรือเลือก /mark walk");
+			return fail("บินไม่ได้ ใส่ Elytra ก่อน หรือเลือก /place walk");
 		}
 
 		if (LEVELS[0] != level) return fail("คุณเปลี่ยนมิติหรือเข้าเกมใหม่แล้ว เลือกจุดใหม่อีกครั้ง");
@@ -177,7 +179,7 @@ public final class MarkLineMod implements ClientModInitializer {
 		Chat.send("เริ่ม! " + plan.lineCount + " เส้น ยาวเส้นละ " + plan.lineLength + " ที่ y=" + y
 				+ " ใช้ " + Chat.nameOf(item) + " ไม่เกิน " + plan.blockCount()
 				+ " (อย่างน้อย " + (plan.blockCount() / blocksPerSecond + 1) + " วินาที)", Chat.GREEN);
-		Chat.show(Chat.text("[Mark]", Chat.YELLOW).append(Chat.button("หยุด", "/mark stop")));
+		Chat.show(Chat.text("[Mark]", Chat.YELLOW).append(Chat.button("หยุด", "/place stop")));
 		return 1;
 	}
 
