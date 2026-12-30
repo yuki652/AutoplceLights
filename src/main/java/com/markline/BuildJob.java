@@ -20,6 +20,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -30,7 +31,10 @@ final class BuildJob {
 	/** AUTO walks where the block can be reached on foot and flies otherwise. */
 	enum Mode { FLY, WALK, AUTO }
 
-	private static final double WALK_SPEED = 0.28;
+	/** From this placing speed on, the player also walks at the fast speed. */
+	private static final int FAST_FROM = 15;
+	private static final int FAST_WALK = 20;
+	private static final int SLOW_WALK = 10;
 	private static final double LANDING_SPEED = 0.3;
 	private static final int BACK_OFF = 2;
 	private static final float TURN_SPEED = 30;
@@ -59,6 +63,7 @@ final class BuildJob {
 
 	private Mode mode = Mode.AUTO;
 	private double flySpeed;
+	private double walkSpeed;
 	private long flyUntil;
 	private boolean walking;
 	private int aimTicks;
@@ -98,6 +103,7 @@ final class BuildJob {
 		this.mode = mode;
 		ticks++;
 		this.flySpeed = flySpeed;
+		this.walkSpeed = walkBlocksPerSecond(blocksPerSecond) / 20.0;
 		budget = Math.min(budget + blocksPerSecond / 20.0, 1);
 
 		if (!confirmPlaced(player)) {
@@ -147,6 +153,9 @@ final class BuildJob {
 			face(player, pos);
 		}
 
+		// Stop to take aim instead of rushing past the block.
+		BlockHitResult aimed = canPlace ? crosshair(player, planned, pos) : null;
+		boolean hold = canPlace && aimed == null && (player.onGround() || canSteer(player));
 		boolean stayUp = canFly(player) && (mode == Mode.FLY || ticks < flyUntil);
 		exploreOnFoot(player);
 		BlockPos spot = stayUp ? null : standingSpot(player, pos);
@@ -156,7 +165,9 @@ final class BuildJob {
 			unreachableTicks = 0;
 		}
 
-		if (walking) {
+		if (hold) {
+			player.setDeltaMovement(new Vec3(0, player.onGround() ? player.getDeltaMovement().y : 0, 0));
+		} else if (walking) {
 			walkTo(player, spot);
 		} else if (canFly(player)) {
 			if (!player.getAbilities().mayfly && elytraNearlyBroken(player)) {
@@ -195,33 +206,43 @@ final class BuildJob {
 			return false;
 		}
 
-		bestDistance = Double.MAX_VALUE;
-		stuckTicks = 0;
-
 		if (budget < 1 || !selectItem(player)) {
 			return false;
 		}
 
 		// Use what the crosshair is really on; wait a moment for it to get there.
-		BlockHitResult aimed = crosshair(player, planned, pos);
-
 		if (aimed == null) {
 			if (++aimTicks <= AIM_TICKS) {
 				return false;
 			}
 
-			aimed = planned;
+			// Never click without the crosshair on the block; try this one again at the end.
+			aimTicks = 0;
+			stuckTicks = 0;
+			bestDistance = Double.MAX_VALUE;
+			missed.add(currentCell());
+			index++;
+			return false;
 		}
 
 		aimTicks = 0;
+		stuckTicks = 0;
+		bestDistance = Double.MAX_VALUE;
 		budget = 0;
-		client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, aimed);
+		rightClick(client, player, aimed);
 
 		// The client predicts the result; confirmPlaced checks later that the server agreed.
 		pending.add(new Pending(currentCell(), pos, ticks));
 		placed++;
 		index++;
 		return false;
+	}
+
+	/** The same two calls the game makes for a right click on a block. */
+	private static void rightClick(Minecraft client, LocalPlayer player, BlockHitResult target) {
+		SwingAnimation animation = player.getMainHandItem().getInteractAnimation();
+		client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, target);
+		player.swing(InteractionHand.MAIN_HAND, animation, false);
 	}
 
 	private void finish() {
@@ -287,7 +308,7 @@ final class BuildJob {
 		}
 
 		budget = 0;
-		client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit(target));
+		rightClick(client, player, hit(target));
 		tried.put(target, ticks);
 		placed++;
 		return false;
@@ -493,6 +514,10 @@ final class BuildJob {
 		return player.getAbilities().mayfly || player.isFallFlying();
 	}
 
+	static int walkBlocksPerSecond(int placeSpeed) {
+		return placeSpeed >= FAST_FROM ? FAST_WALK : SLOW_WALK;
+	}
+
 	private void findForward(long cellIndex) {
 		forwardX = 0;
 		forwardZ = 0;
@@ -544,6 +569,11 @@ final class BuildJob {
 
 		if (seen instanceof BlockHitResult block && seen.getType() == HitResult.Type.BLOCK) {
 			if (block.getBlockPos().equals(planned.getBlockPos()) && block.getDirection() == planned.getDirection()) {
+				return block;
+			}
+
+			// Clicking a plant in the target itself replaces it, just like by hand.
+			if (block.getBlockPos().equals(pos) && level.getBlockState(pos).canBeReplaced()) {
 				return block;
 			}
 
@@ -757,6 +787,8 @@ final class BuildJob {
 		}
 
 		if (flat < 0.1) {
+			// Do not slide on after arriving.
+			player.setDeltaMovement(new Vec3(0, player.getDeltaMovement().y, 0));
 			return;
 		}
 
@@ -772,7 +804,7 @@ final class BuildJob {
 			return;
 		}
 
-		double speed = Math.min(WALK_SPEED, flat);
+		double speed = Math.min(walkSpeed, flat);
 		player.setDeltaMovement(new Vec3(delta.x / flat * speed, player.getDeltaMovement().y, delta.z / flat * speed));
 
 		if (player.horizontalCollision && player.onGround() && delta.y > 0.6) {
@@ -780,13 +812,15 @@ final class BuildJob {
 		}
 	}
 
-	/** Looks a little over one block ahead for a floor close below; deep holes, water and lava do not count. */
+	/** Looks past the next step for a floor close below; deep holes, water and lava do not count. */
 	private boolean groundAhead(LocalPlayer player, Vec3 delta, double flat) {
 		Vec3 feet = player.position();
 		double dirX = delta.x / flat;
 		double dirZ = delta.z / flat;
 
-		for (double ahead = 0.3; ahead <= 1.2; ahead += 0.3) {
+		double furthest = Math.min(flat, walkSpeed) + 0.3;
+
+		for (double ahead = 0.3; ahead <= furthest; ahead += 0.3) {
 			if (!hasFloor(feet.x + dirX * ahead, feet.y, feet.z + dirZ * ahead)) return false;
 		}
 

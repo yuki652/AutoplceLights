@@ -200,7 +200,7 @@ public final class MarkLineMod implements ClientModInitializer {
 
 	private static int setSpeed(int speed) {
 		blocksPerSecond = speed;
-		Chat.send("ความเร็ว " + speed + " บล็อก/วินาที", Chat.GREEN);
+		Chat.send("วาง " + speed + " บล็อก/วินาที, เดิน " + BuildJob.walkBlocksPerSecond(speed) + " บล็อก/วินาที", Chat.GREEN);
 		return 1;
 	}
 
