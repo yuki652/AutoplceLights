@@ -144,17 +144,20 @@ final class BuildJob {
 			planned = hit(pos);
 		}
 
-		if (canPlace) {
+		// Keep the view still while the crosshair already lands on the right spot; only then is a click a clean one.
+		BlockHitResult aimed = canPlace ? crosshair(player, planned, pos) : null;
+
+		if (canPlace && aimed == null) {
 			Vec3 toFace = planned.getLocation().subtract(player.getEyePosition());
 			double across = Math.sqrt(toFace.x * toFace.x + toFace.z * toFace.z);
-			float yaw = across < 0.01 ? player.getYRot() : (float) Math.toDegrees(Math.atan2(-toFace.x, toFace.z));
+			float yaw = across < 0.3 ? player.getYRot() : (float) Math.toDegrees(Math.atan2(-toFace.x, toFace.z));
 			turn(player, yaw, (float) -Math.toDegrees(Math.atan2(toFace.y, across)), AIM_SPEED);
-		} else {
-			face(player, pos);
+			aimed = crosshair(player, planned, pos);
+		} else if (!canPlace) {
+			faceLine(player);
 		}
 
 		// Stop to take aim instead of rushing past the block.
-		BlockHitResult aimed = canPlace ? crosshair(player, planned, pos) : null;
 		boolean hold = canPlace && aimed == null && (player.onGround() || canSteer(player));
 		boolean stayUp = canFly(player) && (mode == Mode.FLY || ticks < flyUntil);
 		exploreOnFoot(player);
@@ -535,30 +538,34 @@ final class BuildJob {
 	private boolean isBehind(LocalPlayer player, BlockPos pos) {
 		Vec3 feet = player.position();
 		double past = (feet.x - pos.getX() - 0.5) * forwardX + (feet.z - pos.getZ() - 0.5) * forwardZ;
-		return past > 0.4 || forwardX == 0 && forwardZ == 0;
+		return past > 0.85 || forwardX == 0 && forwardZ == 0;
 	}
 
-	/** Turns smoothly to look back along the line and at the height of the block. */
-	private void face(LocalPlayer player, BlockPos pos) {
+	/** Looks back along the line when a new line begins. During a line the view stays where the last aim left it. */
+	private void faceLine(LocalPlayer player) {
 		if (forwardX == 0 && forwardZ == 0) {
 			return;
 		}
 
 		float yaw = (float) Math.toDegrees(Math.atan2(forwardX, -forwardZ));
-		Vec3 eye = player.getEyePosition();
-		double flat = Math.max(1, Math.abs((eye.x - pos.getX() - 0.5) * forwardX + (eye.z - pos.getZ() - 0.5) * forwardZ));
-		float pitch = (float) Math.toDegrees(Math.atan2(eye.y - pos.getY() - 0.5, flat));
-		turn(player, yaw, Math.max(-60, Math.min(60, pitch)), TURN_SPEED);
+
+		if (Math.abs(difference(yaw, player.getYRot())) > 60) {
+			turn(player, yaw, player.getXRot(), TURN_SPEED);
+		}
+	}
+
+	private static float difference(float to, float from) {
+		return ((to - from) % 360 + 540) % 360 - 180;
 	}
 
 	private static void turn(LocalPlayer player, float yaw, float pitch, float speed) {
-		float sideways = ((yaw - player.getYRot()) % 360 + 540) % 360 - 180;
+		float sideways = difference(yaw, player.getYRot());
 		float tilt = pitch - player.getXRot();
 		player.setYRot(player.getYRot() + Math.max(-speed, Math.min(speed, sideways)));
 		player.setXRot(Math.max(-90, Math.min(90, player.getXRot() + Math.max(-speed, Math.min(speed, tilt)))));
 	}
 
-	/** The hit under the crosshair when it lands on the planned face, otherwise null. */
+	/** The hit under the crosshair when a click there fills the wanted cell, otherwise null. */
 	private BlockHitResult crosshair(LocalPlayer player, BlockHitResult planned, BlockPos pos) {
 		HitResult seen = player.pick(player.blockInteractionRange(), 1.0F, false);
 
@@ -568,7 +575,11 @@ final class BuildJob {
 		}
 
 		if (seen instanceof BlockHitResult block && seen.getType() == HitResult.Type.BLOCK) {
-			if (block.getBlockPos().equals(planned.getBlockPos()) && block.getDirection() == planned.getDirection()) {
+			Direction face = block.getDirection();
+			boolean sameKind = (face.getStepY() != 0) == (planned.getDirection().getStepY() != 0);
+
+			// Any face that puts the new block in the right cell, turned the same way as planned.
+			if (sameKind && canBuildFrom(block.getBlockPos()) && neighbour(pos, face).equals(block.getBlockPos())) {
 				return block;
 			}
 
