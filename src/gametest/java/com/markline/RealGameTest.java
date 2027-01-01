@@ -40,12 +40,12 @@ public class RealGameTest implements FabricClientGameTest {
 			widgets();
 			picture("screen-empty");
 
-			run("walk survival stone", "survival", "stone", "North", "Walk", 20, false, 0);
-			run("walk survival log speed14", "survival", "oak_log", "East", "Walk", 14, false, 0);
-			run("fly creative", "creative", "stone", "South", "Fly", 20, false, 0);
-			run("fly survival elytra", "survival", "stone", "North", "Fly", 20, true, 0);
-			run("fly survival elytra high", "survival", "stone", "West", "Fly", 20, true, 8);
-			run("auto survival elytra high", "survival", "stone", "North", "Auto", 20, true, 8);
+			run("walk survival stone", "survival", "stone", "North", "เดิน", 20, false, 0);
+			run("walk survival log speed14", "survival", "oak_log", "East", "เดิน", 14, false, 0);
+			run("fly creative", "creative", "stone", "South", "บิน", 20, false, 0);
+			run("fly survival elytra", "survival", "stone", "North", "บิน", 20, true, 0);
+			run("fly survival elytra high", "survival", "stone", "West", "บิน", 20, true, 8);
+			run("auto survival elytra high", "survival", "stone", "North", "อัตโนมัติ", 20, true, 8);
 		}
 	}
 
@@ -60,19 +60,19 @@ public class RealGameTest implements FabricClientGameTest {
 			server.runCommand("tp @a 0.5 " + floor + " 0.5 0 0");
 			context.waitTicks(20);
 			open();
-			click("Point 1");
+			click("จุด 1");
 			context.setScreen(() -> null);
 			server.runCommand("tp @a 10.5 " + floor + " 20.5 180 0");
 			context.waitTicks(20);
 			open();
-			click("Point 2");
+			click("จุด 2");
 			click(direction);
 			click(mode);
 			context.runOnClient(c -> MarkLineMod.choosePlaceSpeed(speed));
 			for (int i = 0; i < up; i++) click("+");
 			context.waitTicks(3);
 			if (name.startsWith("walk survival stone")) picture("screen-ready");
-			click("Start");
+			click("เริ่มวาง");
 			context.waitTicks(2);
 			boolean started = context.computeOnClient(c -> MarkLineMod.job() != null);
 			double yaw = 0, pitch = 0;
@@ -89,7 +89,7 @@ public class RealGameTest implements FabricClientGameTest {
 				lastYaw = y;
 				lastPitch = p;
 				if (ticks == 40 || ticks % 300 == 0) log(name + " t=" + ticks + " pos=" + context.computeOnClient(c -> c.player.position().toString()) + " glide=" + context.computeOnClient(c -> c.player.isFallFlying()) + " placed=" + context.computeOnClient(c -> MarkLineMod.job() == null ? -1 : MarkLineMod.job().placedCount()));
-				if (ticks == 40) picture(name.replace(' ', '-'));
+				if (ticks == 40 && name.equals("walk survival stone")) { open(); picture("screen-running"); }
 			}
 
 			context.waitTicks(20);
@@ -159,7 +159,7 @@ public class RealGameTest implements FabricClientGameTest {
 		try {
 			Path file = context.takeScreenshot(name);
 			BufferedImage full = ImageIO.read(file.toFile());
-			BufferedImage small = new BufferedImage(640, 640 * full.getHeight() / full.getWidth(), BufferedImage.TYPE_INT_RGB);
+			BufferedImage small = new BufferedImage(full.getWidth(), full.getHeight(), BufferedImage.TYPE_INT_RGB);
 			small.getGraphics().drawImage(full.getScaledInstance(small.getWidth(), small.getHeight(), Image.SCALE_SMOOTH), 0, 0, null);
 			ByteArrayOutputStream out = new ByteArrayOutputStream();
 			ImageIO.write(small, "jpg", out);
