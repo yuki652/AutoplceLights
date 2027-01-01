@@ -35,13 +35,13 @@ final class LightScreen extends Screen {
 		int y = Math.max(4, (height - ROW * 8) / 2);
 		wasRunning = MarkLineMod.job() != null;
 
-		label(left, y, WIDTH, Component.literal("MarkLine - วางบล็อกเป็นเส้น"));
+		label(left, y, WIDTH, Component.literal("MarkLine"));
 		y += ROW - 8;
 
 		for (int which = 0; which < 2; which++) {
 			int point = which;
 			BlockPos pos = MarkLineMod.point(which);
-			String text = "จุด " + (which + 1) + ": " + (pos == null ? "กดเพื่อใช้ที่ยืน" : pos.getX() + " " + pos.getY() + " " + pos.getZ());
+			String text = "Point " + (which + 1) + ": " + (pos == null ? "set here" : pos.getX() + " " + pos.getY() + " " + pos.getZ());
 			button(left, y, 2, which, text, pos != null, () -> {
 				MarkLineMod.storePoint(game.player, game.level, point);
 
@@ -62,7 +62,7 @@ final class LightScreen extends Screen {
 
 		y += ROW;
 		BuildJob.Mode[] modes = BuildJob.Mode.values();
-		String[] modeNames = {"บินวาง", "เดินวาง", "อัตโนมัติ"};
+		String[] modeNames = {"Fly", "Walk", "Auto"};
 
 		for (int i = 0; i < modes.length; i++) {
 			BuildJob.Mode mode = modes[i];
@@ -70,7 +70,7 @@ final class LightScreen extends Screen {
 		}
 
 		y += ROW;
-		label(left, y + 6, 60, Component.literal("ความสูง y"));
+		label(left, y + 6, 60, Component.literal("Height Y"));
 		small(left + 64, y, "-", () -> changeHeight(-1));
 		EditBox box = new EditBox(font, left + 88, y, 60, 20, Component.literal("y"));
 		box.setMaxLength(6);
@@ -78,7 +78,7 @@ final class LightScreen extends Screen {
 		box.setResponder(text -> chosenY = text.trim());
 		addRenderableWidget(box);
 		small(left + 152, y, "+", () -> changeHeight(1));
-		addRenderableWidget(Button.builder(Component.literal("วางบนพื้นที่ยืน"), b -> {
+		addRenderableWidget(Button.builder(Component.literal("Use my height"), b -> {
 			chosenY = String.valueOf(game.player.blockPosition().getY());
 			rebuildWidgets();
 		}).bounds(left + 180, y, WIDTH - 180, 20).build());
@@ -88,7 +88,7 @@ final class LightScreen extends Screen {
 		addRenderableWidget(new Slider(left, y, half, (MarkLineMod.placeSpeed() - 1) / 19.0) {
 			@Override
 			String text() {
-				return "วาง " + MarkLineMod.placeSpeed() + " เดิน " + BuildJob.walkBlocksPerSecond(MarkLineMod.placeSpeed()) + " /วิ";
+				return "Place " + MarkLineMod.placeSpeed() + "/s, walk " + BuildJob.walkBlocksPerSecond(MarkLineMod.placeSpeed()) + "/s";
 			}
 
 			@Override
@@ -99,7 +99,7 @@ final class LightScreen extends Screen {
 		addRenderableWidget(new Slider(left + half + GAP, y, half, (MarkLineMod.flySpeed() - 0.1) / 1.9) {
 			@Override
 			String text() {
-				return String.format(Locale.ROOT, "ความเร็วบิน %.3f", MarkLineMod.flySpeed());
+				return String.format(Locale.ROOT, "Fly speed %.3f", MarkLineMod.flySpeed());
 			}
 
 			@Override
@@ -111,8 +111,8 @@ final class LightScreen extends Screen {
 		y += ROW;
 		status = label(left, y + 4, WIDTH, Component.empty());
 		y += ROW - 4;
-		action = addRenderableWidget(Button.builder(Component.literal(wasRunning ? "หยุด" : "เริ่มวาง"), b -> act()).bounds(left, y, half, 20).build());
-		addRenderableWidget(Button.builder(Component.literal("ปิด"), b -> onClose()).bounds(left + half + GAP, y, half, 20).build());
+		action = addRenderableWidget(Button.builder(Component.literal(wasRunning ? "Stop" : "Start"), b -> act()).bounds(left, y, half, 20).build());
+		addRenderableWidget(Button.builder(Component.literal("Close"), b -> onClose()).bounds(left + half + GAP, y, half, 20).build());
 		refresh();
 	}
 
@@ -150,7 +150,7 @@ final class LightScreen extends Screen {
 
 	private String problem() {
 		Integer y = chosenHeight();
-		return y == null ? "ใส่ความสูง y เป็นตัวเลข" : MarkLineMod.problem(game.player, game.level, y);
+		return y == null ? "Enter a height" : MarkLineMod.problem(game.player, game.level, y);
 	}
 
 	private void act() {
@@ -176,7 +176,7 @@ final class LightScreen extends Screen {
 		BuildJob job = MarkLineMod.job();
 
 		if (job != null) {
-			status.setMessage(Chat.text("กำลังวาง " + job.placedCount() + " / " + job.blockCount(), Chat.YELLOW));
+			status.setMessage(Chat.text("Placing " + job.placedCount() + " / " + job.blockCount(), Chat.YELLOW));
 			return;
 		}
 
@@ -187,7 +187,7 @@ final class LightScreen extends Screen {
 			status.setMessage(Chat.text(problem, Chat.RED));
 		} else {
 			MarkPlan plan = MarkLineMod.plan();
-			status.setMessage(Chat.text("พร้อม: " + plan.lineCount + " เส้น ใช้ไม่เกิน " + plan.blockCount() + " บล็อก", Chat.GREEN));
+			status.setMessage(Chat.text("Ready: " + plan.lineCount + " lines, up to " + plan.blockCount() + " blocks", Chat.GREEN));
 		}
 	}
 

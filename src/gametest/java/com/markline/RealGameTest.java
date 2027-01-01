@@ -40,12 +40,12 @@ public class RealGameTest implements FabricClientGameTest {
 			widgets();
 			picture("screen-empty");
 
-			run("walk survival stone", "survival", "stone", "North", "เดินวาง", 20, false, 0);
-			run("walk survival log speed14", "survival", "oak_log", "East", "เดินวาง", 14, false, 0);
-			run("fly creative", "creative", "stone", "South", "บินวาง", 20, false, 0);
-			run("fly survival elytra", "survival", "stone", "North", "บินวาง", 20, true, 0);
-			run("fly survival elytra high", "survival", "stone", "West", "บินวาง", 20, true, 8);
-			run("auto survival elytra high", "survival", "stone", "North", "อัตโนมัติ", 20, true, 8);
+			run("walk survival stone", "survival", "stone", "North", "Walk", 20, false, 0);
+			run("walk survival log speed14", "survival", "oak_log", "East", "Walk", 14, false, 0);
+			run("fly creative", "creative", "stone", "South", "Fly", 20, false, 0);
+			run("fly survival elytra", "survival", "stone", "North", "Fly", 20, true, 0);
+			run("fly survival elytra high", "survival", "stone", "West", "Fly", 20, true, 8);
+			run("auto survival elytra high", "survival", "stone", "North", "Auto", 20, true, 8);
 		}
 	}
 
@@ -60,19 +60,19 @@ public class RealGameTest implements FabricClientGameTest {
 			server.runCommand("tp @a 0.5 " + floor + " 0.5 0 0");
 			context.waitTicks(20);
 			open();
-			click("จุด 1");
+			click("Point 1");
 			context.setScreen(() -> null);
 			server.runCommand("tp @a 10.5 " + floor + " 20.5 180 0");
 			context.waitTicks(20);
 			open();
-			click("จุด 2");
+			click("Point 2");
 			click(direction);
 			click(mode);
 			context.runOnClient(c -> MarkLineMod.choosePlaceSpeed(speed));
 			for (int i = 0; i < up; i++) click("+");
 			context.waitTicks(3);
 			if (name.startsWith("walk survival stone")) picture("screen-ready");
-			click("เริ่มวาง");
+			click("Start");
 			context.waitTicks(2);
 			boolean started = context.computeOnClient(c -> MarkLineMod.job() != null);
 			double yaw = 0, pitch = 0;
@@ -142,7 +142,7 @@ public class RealGameTest implements FabricClientGameTest {
 
 		context.getInput().setCursorPos(at[0], at[1]);
 		context.waitTick();
-		context.getInput().pressMouse(0);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTick();
 	}
 
