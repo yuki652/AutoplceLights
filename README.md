@@ -7,11 +7,15 @@
 - Windows: `gradlew.bat build`
 - Mac / Linux: `sh gradlew build`
 
-ไฟล์ม็อดจะอยู่ที่ `build/libs/markline-2.12.1.jar`
+ไฟล์ม็อดจะอยู่ที่ `build/libs/markline-2.13.0.jar`
 ใส่ในโฟลเดอร์ `mods` พร้อม Fabric API ของ 26.3
 
 ถ้าไม่อยากติดตั้ง JDK: อัปโหลดโฟลเดอร์นี้ขึ้น GitHub แล้วเปิดแท็บ Actions
 มันจะ build ให้เอง ดาวน์โหลด jar ได้จาก Artifacts
+
+## หน้าต่าง
+
+กดปุ่ม `M` (เปลี่ยนได้ใน Options > Controls > Key Binds) หรือพิมพ์ `/light`
 
 ## คำสั่ง
 

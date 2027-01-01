@@ -248,6 +248,14 @@ final class BuildJob {
 		player.swing(InteractionHand.MAIN_HAND, animation, false);
 	}
 
+	long placedCount() {
+		return placed;
+	}
+
+	long blockCount() {
+		return plan.blockCount();
+	}
+
 	private void finish() {
 		if (placed == 0 && missed.isEmpty()) {
 			Chat.send("ไม่ได้วางเลย เพราะที่ y=" + y + " มีบล็อกอยู่แล้วทุกช่อง ลอง /light y " + (y + 1), Chat.RED);
