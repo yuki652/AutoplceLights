@@ -41,6 +41,8 @@ public class RealGameTest implements FabricClientGameTest {
 			picture("screen-empty");
 
 			run("walk survival stone", "survival", "stone", "North", "เดิน", 20, false, 0);
+			bamboo(5);
+			bamboo(12);
 			run("walk survival log speed14", "survival", "oak_log", "East", "เดิน", 14, false, 0);
 			run("fly creative", "creative", "stone", "South", "บิน", 20, false, 0);
 			run("fly survival elytra", "survival", "stone", "North", "บิน", 20, true, 0);
@@ -121,6 +123,63 @@ public class RealGameTest implements FabricClientGameTest {
 			log("FAILED " + name + " " + t);
 			for (int i = 0; i < Math.min(12, t.getStackTrace().length); i++) log("   " + t.getStackTrace()[i]);
 			context.runOnClient(c -> MarkLineMod.cancel());
+		}
+	}
+
+	private void bamboo(int speed) {
+		try {
+			context.setScreen(() -> null);
+			server.runCommand("fill -5 " + floor + " -5 20 " + (floor + 15) + " 25 air");
+			server.runCommand("clear @a");
+			server.runCommand("gamemode survival @a");
+			for (int i = 0; i < 4; i++) server.runCommand("item replace entity @a hotbar." + i + " with bamboo 64");
+			server.runCommand("tp @a 0.5 " + floor + " 0.5 0 90");
+			context.waitTicks(20);
+			context.getInput().pressKey(InputConstants.KEY_B);
+			context.waitForScreen(BambooScreen.class);
+			context.waitTicks(3);
+			if (speed == 5) picture("bamboo-empty");
+			click("จุด 1");
+			context.setScreen(() -> null);
+			server.runCommand("tp @a 10.5 " + floor + " 8.5 0 90");
+			context.waitTicks(20);
+			open();
+			click("ปลูกไผ่");
+			context.waitForScreen(BambooScreen.class);
+			click("จุด 2");
+			click("ไม่เติม");
+			context.runOnClient(c -> com.autobamboo.AutoBambooClient.get().chooseSpeed(speed));
+			context.waitTicks(3);
+			if (speed == 5) picture("bamboo-ready");
+			log("bamboo to plant " + context.computeOnClient(c -> com.autobamboo.AutoBambooClient.get().left()));
+			click("เริ่มปลูก");
+			int ticks = 0;
+
+			while (ticks < 2400 && context.computeOnClient(c -> com.autobamboo.AutoBambooClient.get().isRunning())) {
+				context.waitTick();
+				ticks++;
+
+				if (ticks == 60 && speed == 5) {
+					context.getInput().pressKey(InputConstants.KEY_B);
+					context.waitForScreen(BambooScreen.class);
+					context.waitTicks(2);
+					picture("bamboo-running");
+					log("blocked while planting: " + context.computeOnClient(c -> MarkLineMod.problem(c.player, c.level, floor)));
+					context.setScreen(() -> null);
+				}
+			}
+
+			context.waitTicks(20);
+			log("RESULT bamboo speed " + speed + " ticks=" + ticks + " planted=" + server.computeOnServer(s -> {
+				int have = 0;
+				for (int x = -5; x <= 20; x++) for (int z = -5; z <= 25; z++) if (!s.overworld().getBlockState(new BlockPos(x, floor, z)).isAir()) have++;
+				return have;
+			}) + "/99 health=" + context.computeOnClient(c -> c.player.getHealth()));
+			context.runOnClient(c -> com.autobamboo.AutoBambooClient.get().pressClear());
+		} catch (Throwable e) {
+			log("FAILED bamboo " + e);
+			for (int i = 0; i < Math.min(12, e.getStackTrace().length); i++) log("   " + e.getStackTrace()[i]);
+			context.runOnClient(c -> com.autobamboo.AutoBambooClient.get().pressClear());
 		}
 	}
 
