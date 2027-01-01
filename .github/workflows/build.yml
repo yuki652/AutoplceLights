@@ -22,7 +22,10 @@ jobs:
           exit 1
       - name: real game test
         timeout-minutes: 8
-        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --no-parallel
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers libegl1
+          for d in run build/run/clientGameTest; do mkdir -p $d; printf 'version:4896\npreferredGraphicsBackend:"opengl"\n' > $d/options.txt; done
+          ./gradlew runClientGameTest --no-parallel
       - uses: actions/upload-artifact@v7
         with:
           name: markline-mod
