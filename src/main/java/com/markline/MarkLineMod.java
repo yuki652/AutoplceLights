@@ -179,7 +179,7 @@ public final class MarkLineMod implements ClientModInitializer {
 	static String problem(LocalPlayer player, ClientLevel level, int y) {
 		if (job != null) return "กำลังวางอยู่ กดหยุดหรือพิมพ์ /light stop ก่อน";
 		if (!ready()) return "เลือกจุด 1 และจุด 2 ในมิติเดียวกันก่อน";
-		if (LEVELS[0] != level) return "คุณเปลี่ยนมิติหรือเข้าเกมใหม่แล้ว เลือกจุดใหม่อีกครั้ง";
+		if (LEVELS[0] != level) return "จุดอยู่คนละมิติ เลือกจุดใหม่";
 		if (direction == null) return "เลือกทิศก่อน";
 		if (mode == null) return "เลือกก่อนว่าจะบินหรือเดิน";
 		if (mode == BuildJob.Mode.FLY && !BuildJob.hasWings(player)) return "บินไม่ได้ ใส่ Elytra ก่อน หรือเลือกเดินวาง";

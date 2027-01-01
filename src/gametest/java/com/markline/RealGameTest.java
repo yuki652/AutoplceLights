@@ -67,6 +67,10 @@ public class RealGameTest implements FabricClientGameTest {
 			open();
 			click("จุด 2");
 			click(direction);
+			if (name.startsWith("walk survival stone")) {
+				click("บิน");
+				picture("screen-long");
+			}
 			click(mode);
 			context.runOnClient(c -> MarkLineMod.choosePlaceSpeed(speed));
 			for (int i = 0; i < up; i++) click("+");

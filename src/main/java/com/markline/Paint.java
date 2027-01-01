@@ -115,23 +115,8 @@ final class Paint {
 		});
 	}
 
-	/** Small triangle pointing in a direction; dx and dy are -1, 0 or 1. */
-	void arrow(double centerX, double centerY, int dx, int dy, int color) {
-		graphics.pose().pushMatrix();
-		graphics.pose().scale(1F / scale, 1F / scale);
-		int half = Math.round(3.5F * scale);
-		int cx = px(centerX);
-		int cy = px(centerY);
-
-		for (int i = 0; i < half; i++) {
-			int along = i - half / 2;
-			int across = half - i;
-
-			if (dx != 0) graphics.fill(cx + dx * along, cy - across, cx + dx * along + 1, cy + across, color);
-			else graphics.fill(cx - across, cy + dy * along, cx + across, cy + dy * along + 1, color);
-		}
-
-		graphics.pose().popMatrix();
+	int width(String text) {
+		return font.width(styled(text));
 	}
 
 	void text(String text, double x, double y, int color) {

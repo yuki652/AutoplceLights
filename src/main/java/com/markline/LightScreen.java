@@ -183,12 +183,29 @@ final class LightScreen extends Screen {
 
 		if (problem != null) {
 			p.circle(left + 13, top + 14, 3, Paint.RED);
-			p.text(problem, left + 21, top + 10, Paint.NAVY);
+			int split = p.width(problem) > LEFT_WIDTH - 28 ? middleSpace(problem) : -1;
+
+			if (split < 0) {
+				p.text(problem, left + 21, top + 10, Paint.NAVY);
+			} else {
+				p.text(problem.substring(0, split), left + 21, top + 4, Paint.NAVY);
+				p.text(problem.substring(split + 1), left + 21, top + 16, Paint.NAVY);
+			}
 		} else {
 			MarkPlan plan = MarkLineMod.plan();
 			p.circle(left + 13, top + 14, 3, Paint.PURPLE);
 			p.text("พร้อม  " + plan.lineCount + " เส้น  " + plan.blockCount() + " บล็อก", left + 21, top + 10, Paint.NAVY);
 		}
+	}
+
+	private static int middleSpace(String text) {
+		int best = -1;
+
+		for (int i = text.indexOf(' '); i >= 0; i = text.indexOf(' ', i + 1)) {
+			if (best < 0 || Math.abs(i - text.length() / 2) < Math.abs(best - text.length() / 2)) best = i;
+		}
+
+		return best;
 	}
 
 	private void usePoint(int which) {
