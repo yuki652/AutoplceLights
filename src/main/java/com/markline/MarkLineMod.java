@@ -5,6 +5,8 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 import java.util.Locale;
 
+import com.autobamboo.AutoBambooClient;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
@@ -39,13 +41,29 @@ public final class MarkLineMod implements ClientModInitializer {
 	private static double flySpeed = 0.977;
 	private static BuildJob job;
 	private static KeyMapping openKey;
+	private static KeyMapping openBambooKey;
 	private static boolean openScreen;
+	private static boolean openBamboo;
 
 	@Override
 	public void onInitializeClient() {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> register(dispatcher));
 		ClientTickEvents.END_CLIENT_TICK.register(MarkLineMod::tick);
-		openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.markline.open", InputConstants.Type.KEYBOARD, InputConstants.KEY_M, KeyMapping.Category.MISC));
+		openKey = key("key.markline.open", InputConstants.KEY_M);
+		openBambooKey = key("key.markline.open_bamboo", InputConstants.KEY_B);
+	}
+
+	private static KeyMapping key(String name, int key) {
+		return KeyMappingHelper.registerKeyMapping(new KeyMapping(name, InputConstants.Type.KEYBOARD, key, KeyMapping.Category.MISC));
+	}
+
+	/** Used by the bamboo planter: both move the player, so only one may run at a time. */
+	public static boolean isBuilding() {
+		return job != null;
+	}
+
+	public static void openBambooPage() {
+		openBamboo = true;
 	}
 
 	private static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
@@ -178,6 +196,7 @@ public final class MarkLineMod implements ClientModInitializer {
 	/** Why a build cannot start right now, or null when it can. */
 	static String problem(LocalPlayer player, ClientLevel level, int y) {
 		if (job != null) return "กำลังวางอยู่ กดหยุดหรือพิมพ์ /light stop ก่อน";
+		if (AutoBambooClient.get().isRunning()) return "กำลังปลูกไผ่อยู่ หยุดก่อน";
 		if (!ready()) return "เลือกจุด 1 และจุด 2 ในมิติเดียวกันก่อน";
 		if (LEVELS[0] != level) return "จุดอยู่คนละมิติ เลือกจุดใหม่";
 		if (direction == null) return "เลือกทิศก่อน";
@@ -297,13 +316,13 @@ public final class MarkLineMod implements ClientModInitializer {
 			return;
 		}
 
-		boolean pressed = false;
+		while (openKey.consumeClick()) openScreen = true;
+		while (openBambooKey.consumeClick()) openBamboo = true;
 
-		while (openKey.consumeClick()) pressed = true;
-
-		if (pressed || openScreen) {
+		if (openScreen || openBamboo) {
+			client.gui.setScreen(openBamboo ? new BambooScreen() : new LightScreen());
 			openScreen = false;
-			client.gui.setScreen(new LightScreen());
+			openBamboo = false;
 		}
 
 		if (job == null || client.isPaused()) return;
